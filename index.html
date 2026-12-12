@@ -40,6 +40,20 @@ button:active{transform:scale(.98)}
 .rack{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .rack button{display:grid;grid-template-columns:40px 1fr;gap:10px;align-items:center;text-align:left;padding:12px 10px;border-color:var(--line)}
 .rack small{display:block;font-weight:400;color:var(--mute);font-size:14px}
+.meals{padding:4px 16px}
+.meals button{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-top:1px solid var(--line);border-radius:0;padding:13px 0}
+.meals button:first-child{border-top:0}
+.meals .box{flex:none;width:28px;height:28px;border:2.5px solid var(--ink);border-radius:4px;display:grid;place-items:center;margin-top:1px}
+.meals .ok .box{background:var(--or);border-color:var(--or)}
+.meals span{flex:1}
+.meals b{display:flex;justify-content:space-between;gap:8px;font-weight:800}
+.meals small{display:block;font-weight:400;color:var(--mute);font-size:14px;margin-top:3px}
+.meals .ok b{color:var(--mute)}
+.bar{height:10px;background:var(--line);border-radius:5px;overflow:hidden;margin:6px 0 2px}
+.bar i{display:block;height:100%;background:var(--or)}
+.wk7{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:10px;text-align:center;font-size:13px;color:var(--mute)}
+.wk7 i{display:block;height:8px;border-radius:4px;background:var(--line);margin-top:4px}
+.wk7 .half i{background:#ffa63d}.wk7 .full i{background:var(--or)}.wk7 .today{color:var(--ink);font-weight:800}
 .plate{display:block;width:min(52vw,215px,29svh);margin:10px auto 0}
 .plate.xl{width:min(74vw,300px,42svh);margin-top:18px}
 .plate text{font-family:Archivo,sans-serif;font-stretch:125%;font-weight:800;text-anchor:middle;fill:#fff}
@@ -235,6 +249,23 @@ const mini=c=>`<svg width="100%" viewBox="0 0 48 48" aria-hidden="true"><circle 
 const B=(act,t,cls='')=>`<button type="button" data-a="${act}" class="${cls}">${t}</button>`;
 const CUE={couche:'Omoplates serrées, coudes à 45°, descends jusqu’à la poitrine.',rowing:'Torse droit, tire les coudes derrière toi.',epaules:'Dos collé au banc, ne cambre pas.',tirage:'Tire vers le haut de la poitrine, sans te balancer.',laterales:'Coudes un peu pliés, monte jusqu’aux épaules.',curl:'Coudes fixes, descends lentement.',triceps:'Coudes collés au corps, tends complètement.',squat:'Talons au sol, genoux dans l’axe des pieds, dos droit.',roumain:'Recule les fesses, dos plat, barre près des jambes.',presse:'Bas du dos collé, ne verrouille pas les genoux.',legcurl:'Reviens lentement, sur 3 secondes.',mollets:'Pause d’une seconde en haut, étire bien en bas.',planche:'Fesses et abdos serrés, corps bien droit.',tractions:'Pars bras tendus, menton au-dessus de la barre.',incline:'Banc à 30°, omoplates serrées.',rowbuste:'Poitrine collée au support, tire les coudes.',ecartes:'Bras presque tendus, serre la poitrine au milieu.',oiseau:'Léger, ouvre les bras sans hausser les épaules.',curlinc:'Bras bien étirés en bas, coudes immobiles.',tricepstete:'Coudes vers le plafond, étire bien derrière la tête.',hip:'Menton rentré, serre les fessiers une seconde en haut.',bulgares:'Commence par la jambe faible, genou dans l’axe du pied.',legext:'Contracte une seconde en haut.',curlall:'Bassin collé au banc, reviens lentement.',molassis:'Amplitude complète, sans rebond.',crunch:'Enroule le dos, ne tire pas avec les bras.'};
 const stepper=(f,label,v)=>`<div class="st"><label for="f-${f}">${label}</label><div>${B(f+'-','−')}<input id="f-${f}" inputmode="decimal" autocomplete="off" value="${v===null?'':kgf(v)}" placeholder="?">${B(f+'+','+')}</div></div>`;
+// ---------- repas ----------
+const MEALS=[{n:'Petit-déjeuner',k:930,t:'120 g de flocons d’avoine, 500 ml de lait, 1 banane, 2 œufs'},
+ {n:'Midi',k:800,t:'150 g de poulet, 140 g de riz (pesé cru), légumes, 1 c. à soupe d’huile d’olive'},
+ {n:'Collation',k:610,t:'250 g de fromage blanc, 30 g d’amandes, 1 fruit, 60 g de pain complet'},
+ {n:'Soir',k:800,t:'140 g de thon égoutté, 140 g de pâtes (pesées crues), légumes, huile d’olive'}];
+let R=LS.get('coach-repas',{});
+const dkey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function repas(){
+  const today=R[dkey()]||[],kc=MEALS.reduce((a,m,i)=>a+(today.includes(i)?m.k:0),0),n=today.length;
+  const days=[];for(let j=6;j>=0;j--){const d=new Date();d.setDate(d.getDate()-j);const c=(R[dkey(d)]||[]).length;
+    days.push(`<div class="${c===4?'full':c?'half':''}${j?'':' today'}">${j?'LMMJVSD'[(d.getDay()+6)%7]:'Auj.'}<i></i></div>`)}
+  return `<h2>Mes <em>repas</em> du jour</h2><div class="card meals">${MEALS.map((m,i)=>{const ok=today.includes(i);
+    return `<button type="button" data-a="repas:${i}" class="${ok?'ok':''}" aria-pressed="${ok}"><span class="box">${ok?'<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 8.5l3.5 3.5 7.5-8" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>':''}</span><span><b>${m.n}<em class="m" style="font-style:normal;font-weight:600">${m.k} kcal</em></b><small>${m.t}</small></span></button>`}).join('')}</div>
+  <div class="bar" role="img" aria-label="${kc} sur 3 150 kcal"><i style="width:${Math.min(100,kc/3140*100)}%"></i></div>
+  <p class="m sm" style="margin:4px 0 0">${n===4?'4 sur 4 : ta journée est complète. 3 150 kcal, 150 g de protéines.':`${n} sur 4 repas, ${kc.toLocaleString('fr-FR')} kcal sur 3 150.`}</p>
+  <div class="wk7" aria-label="Tes 7 derniers jours">${days.join('')}</div><p class="m" style="font-size:13px;margin:6px 0 0">Tes 7 derniers jours : orange foncé = 4 repas sur 4.</p>`;
+}
 function home(){
   const all=live(),fin=all.filter(d=>d.done),open=all.filter(d=>!d.done&&Date.now()-d.ts<432e5).pop();
   const lastS=fin.length?fin[fin.length-1].s:null,nx=lastS?ORDER[(ORDER.indexOf(lastS)+1)%4]:'hautA',N=SESS[nx];
@@ -250,6 +281,7 @@ function home(){
   ${open?`<div class="tip">Séance en cours : ${SESS[open.s].n}.${B('reprendre:'+open.id,'Reprendre','go')}</div>`:''}${installer()}
   <h2>Ma <em>semaine</em></h2><div class="days">${ORDER.map(s=>`<div class="${wk.has(s)?'ok':''}">${SESS[s].d.slice(0,3)}<br>${wk.has(s)?'Fait':SESS[s].n.split(" ")[0]}</div>`).join('')}</div>
   <p class="m sm">${wk.size===4?'4 sur 4 : semaine parfaite.':wk.size?`${wk.size} sur 4. Continue, plus que ${4-wk.size}.`:'0 sur 4. La première est la plus dure.'}</p>
+  ${repas()}
   <h2>Choisir une <em>séance</em></h2><div class="rack">${ORDER.map(s=>`<button type="button" data-a="start:${s}">${mini(SESS[s].c)}<span>${SESS[s].n}<small>${SESS[s].d}</small></span></button>`).join('')}</div>
   <h2>Mes <em>progrès</em></h2><div class="card">${prog.length?`<p class="m sm" style="margin-top:0">${fin.length} séance${fin.length>1?'s':''} faite${fin.length>1?'s':''}. Charge au début → maintenant.</p><ul>${prog.join('')}</ul>`:'<p class="m" style="margin:0">Tes charges s’afficheront ici après ta première séance.</p>'}</div>
   <p class="m sm" style="margin-top:22px">Tes séances sont gardées sur ce téléphone. Fais une copie de temps en temps.</p><div class="row">${B('copie','Faire une copie')}${B('restaurer','Restaurer')}</div><p class="err">${msg}</p>`;
@@ -299,6 +331,8 @@ app.addEventListener('click',ev=>{
   const b=ev.target.closest('button[data-a]');if(!b)return;
   const[a,v]=b.dataset.a.split(':');unlock();
   if(a==='start')return start(v);
+  if(a==='repas'){const k=dkey(),i=+v,t=R[k]||[];R[k]=t.includes(i)?t.filter(x=>x!==i):[...t,i];
+    for(const d of Object.keys(R))if(Date.now()-new Date(d)>90*864e5)delete R[d];LS.set('coach-repas',R);if(R[k].length===4)say('Journée complète. Bien joué !');return render()}
   if(a==='reprendre'){cur=S[v];unlock();if(!['warm','work','rest'].includes(cur.phase))cur.phase='work';load();buzzed=true;return render()}
   if(a==='son'){sound=!sound;LS.set('coach-son',sound);if(!sound){try{speechSynthesis.cancel()}catch(e){}tts?.stop?.()}return render()}
   if(a==='copie')return copie();
@@ -321,7 +355,7 @@ app.addEventListener('click',ev=>{
     form[m[1]]=m[1]==='kg'&&e.kind==='pdc'?x:Math.max(0,x);const box=document.getElementById('f-'+m[1]);if(box)box.value=kgf(form[m[1]]);return}
   render();
 });
-document.addEventListener('visibilitychange',()=>{if(!document.hidden&&cur)unlock()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden)return;if(cur)unlock();else render()});
 render();
 }
 </script>
