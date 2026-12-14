@@ -80,6 +80,8 @@ li b{white-space:nowrap;font-weight:800}
 {
 // [id, nom, séries, min, max, repos (s), pas de charge, remplaçant, type]
 const X=a=>a.map(([id,n,k,lo,hi,rest,step,alt,kind])=>({id,n,k,lo,hi,rest,step,alt,kind}));
+// Supersets : l'exercice marqué s'enchaîne avec le suivant.
+const SS=new Set(['curl','curlinc','legext']);
 const SESS={
  hautA:{n:'Haut du corps A',d:'Lundi',c:'#e86200',on:'#fff',x:X([
   ['couche','Développé couché à la barre',4,6,8,150,2.5,'Développé couché haltères'],
@@ -166,13 +168,24 @@ const done=()=>(cur.sets[K()]||[]).length;
 const goal=()=>cur.light?Math.ceil(E().k/2):E().k;
 const name=()=>cur.alt[E().id]?E().alt:E().n;
 const unit=e=>e.kind==='sec'?'secondes':'répétitions';
+const keyAt=i=>{const x=SESS[cur.s].x[i];return x.id+(cur.alt[x.id]?'~alt':'')};
+const leftAt=i=>{const x=SESS[cur.s].x[i];return cur.sk?.[x.id]?0:(cur.light?Math.ceil(x.k/2):x.k)-(cur.sets[keyAt(i)]||[]).length};
+// Partenaire de superset de l'exercice i, ou -1.
+const pair=i=>{const x=SESS[cur.s].x;return SS.has(x[i].id)&&x[i+1]?i+1:i>0&&SS.has(x[i-1].id)?i-1:-1};
+// Où aller après une série ou un exercice passé : {ei, short} ou null si la séance est finie.
+function after(){
+  const p=pair(cur.ei),n=SESS[cur.s].x.length;
+  if(p>=0&&leftAt(p)>0)return{ei:p,short:p>cur.ei};
+  if(leftAt(cur.ei)>0)return{ei:cur.ei,short:false};
+  const nx=Math.max(cur.ei,p)+1;return nx<n?{ei:nx,short:false}:null;
+}
 function load(){
   const e=real(E()),p=plan(e,K(),cur.light,cur.id),i=done(),prev=(cur.sets[K()]||[])[i-1];
-  form={kg:prev?(cur.next??prev.kg):p.kg,r:p.aim[Math.min(i,p.aim.length-1)],why:i?'':p.why};
+  form={kg:prev?(cur.nx?.[K()]??prev.kg):p.kg,r:p.aim[Math.min(i,p.aim.length-1)],why:i?'':p.why};
 }
 function start(s){
   const t=new Date(),day=[t.getFullYear(),t.getMonth()+1,t.getDate()].map(v=>String(v).padStart(2,'0')).join('-');
-  cur={id:day+'-'+s+'-'+t.getTime().toString(36),s,ts:t.getTime(),light:week().light,ei:0,sets:{},alt:{},skips:0,phase:'warm',restEnd:0,restTot:0,next:null,done:false};
+  cur={id:day+'-'+s+'-'+t.getTime().toString(36),s,ts:t.getTime(),light:week().light,ei:0,sets:{},alt:{},sk:{},nx:{},skips:0,phase:'warm',restEnd:0,restTot:0,done:false};
   unlock();load();render();window.scrollTo(0,0);say('C’est parti. Échauffement, cinq minutes.');
 }
 function rest(sec){cur.restTot=sec;cur.restEnd=Date.now()+sec*1000;cur.phase='rest';buzzed=false}
@@ -180,13 +193,15 @@ function log(){
   const e=real(E()),kg=e.kind==='sec'?0:num(form.kg),r=num(form.r);
   if(kg===null||r===null||r<0||(kg<0&&e.kind!=='pdc')){msg=e.kind==='sec'?'Écris le nombre de secondes.':'Écris la charge et les répétitions.';return render()}
   msg='';const k=K();(cur.sets[k]=cur.sets[k]||[]).push({kg,r});cur.last={k,ei:cur.ei};
-  let tip='';cur.next=kg;
+  cur.nx=cur.nx||{};let tip='';cur.nx[k]=kg;
   if(e.kind!=='sec'&&!cur.light){
-    if(r<e.lo&&(kg>e.step||e.kind==='pdc')){cur.next=kg-e.step;tip=`Trop lourd : descends à ${kgf(cur.next)} kg.`}
-    else if(r>e.hi+1){cur.next=kg+e.step;tip=`Trop facile : monte à ${kgf(cur.next)} kg.`}
+    if(r<e.lo&&(kg>e.step||e.kind==='pdc')){cur.nx[k]=kg-e.step;tip=`Trop lourd : descends à ${kgf(cur.nx[k])} kg.`}
+    else if(r>e.hi+1){cur.nx[k]=kg+e.step;tip=`Trop facile : monte à ${kgf(cur.nx[k])} kg.`}
   }
-  const sec=e.rest;
-  if(done()>=goal()){cur.next=null;tip='';if(cur.ei===SESS[cur.s].x.length-1)return finish();cur.ei++}
+  if(done()>=goal()){delete cur.nx[k];tip=''}
+  if(tip&&pair(cur.ei)>=0)tip=name()+' : '+tip[0].toLowerCase()+tip.slice(1);
+  const nx=after();if(!nx)return finish();
+  const sec=nx.short?20:e.rest;cur.ei=nx.ei;
   cur.tip=tip;rest(sec);load();save(cur);render();
   const min=Math.floor(sec/60),s=sec%60;
   say(`Repos, ${min?min+' minute'+(min>1?'s':''):''} ${s||''}. `+(tip||`Ensuite, ${name()}.`));
@@ -299,10 +314,11 @@ function work(){
   const e=real(E()),i=done(),g=goal(),old=hist(K(),cur.id).pop(),sec=e.kind==='sec',kg=num(form.kg);
   const mid=sec?`<text x="110" y="126" font-size="58">${form.r}</text><text x="110" y="154" font-size="18">secondes</text>`
    :`<text x="110" y="74" font-size="17">Vise ${form.r} fois</text><text x="110" y="130" font-size="${kg===null?23:kgf(kg).length>4?38:50}">${kg===null?'À choisir':kgf(kg)}</text><text x="110" y="160" font-size="20">${kg===null?'':'kg'}</text>`;
-  const cue=form.why||(cur.alt[E().id]?'':CUE[E().id]);
+  const cue=form.why||(cur.alt[E().id]?'':CUE[E().id]),pp=pair(cur.ei),px=pp>=0?SESS[cur.s].x[pp]:null;
   return `<header class="hero">${top()}<h1 style="margin-top:12px">${name()}</h1>${plate(mid)}</header>
   <div class="dots">${Array.from({length:g},(_,k)=>`<i class="${k<i?'on':''}"></i>`).join('')}</div>
   <div class="row"><b class="w">Série ${i+1}/${g}</b><span class="m sm">${old?'Avant : '+old.map(q=>sec?q.r+' s':kgf(q.kg)+'×'+q.r).join(', '):e.lo+' à '+e.hi+' '+unit(e)}</span></div>
+  ${px?`<p class="sm"><b>Superset</b> avec ${cur.alt[px.id]?px.alt:px.n} : ${pp>cur.ei?'enchaîne juste après, 20 secondes pour t’installer.':'repos complet après cette série.'}</p>`:''}
   ${cue?`<p class="sm">${cue}</p>`:''}
   <div class="two" ${sec?'style="grid-template-columns:1fr"':''}>${sec?'':stepper('kg',e.kind==='pdc'?'Kilos en plus':'Charge (kg)',kg)}${stepper('r',sec?'Secondes tenues':'Répétitions',num(form.r))}</div>
   ${msg?`<p class="err">${msg}</p>`:''}${B('log','Série faite','go')}
@@ -347,9 +363,9 @@ app.addEventListener('click',ev=>{
   if(a==='go')return go();
   if(a==='log')return log();
   if(a==='plus'){cur.restEnd+=30000;cur.restTot+=30;buzzed=false;return save(cur)}
-  if(a==='skip'){cur.next=null;if(cur.ei===SESS[cur.s].x.length-1)return finish();cur.ei++;load()}
-  if(a==='swap'){const id=E().id;cur.alt[id]=!cur.alt[id];cur.next=null;load()}
-  if(a==='undo'&&cur.last){cur.ei=cur.last.ei;const q=cur.sets[cur.last.k].pop();cur.last=null;cur.next=null;cur.tip='';cur.phase='work';load();form.kg=q.kg;form.r=q.r;save(cur)}
+  if(a==='skip'){(cur.sk=cur.sk||{})[E().id]=1;const nx=after();if(!nx)return finish();cur.ei=nx.ei;load()}
+  if(a==='swap'){const id=E().id;cur.alt[id]=!cur.alt[id];load()}
+  if(a==='undo'&&cur.last){cur.ei=cur.last.ei;const q=cur.sets[cur.last.k].pop();cur.last=null;cur.tip='';cur.phase='work';load();form.kg=q.kg;form.r=q.r;save(cur)}
   const m=/^(kg|r)([+-])$/.exec(a);
   if(m){const d=m[1]==='kg'?e.step:e.kind==='sec'?5:1,x=(num(form[m[1]])??0)+(m[2]==='+'?d:-d);
     form[m[1]]=m[1]==='kg'&&e.kind==='pdc'?x:Math.max(0,x);const box=document.getElementById('f-'+m[1]);if(box)box.value=kgf(form[m[1]]);return}
