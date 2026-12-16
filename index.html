@@ -257,7 +257,7 @@ function restaurer(){
     if(!cur)render();msg=''};
   i.click();
 }
-if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+if('serviceWorker'in navigator){navigator.serviceWorker.register('sw.js',{updateViaCache:'none'}).then(r=>r.update()).catch(()=>{});let rl=false;navigator.serviceWorker.addEventListener('controllerchange',()=>{if(rl||cur)return;rl=true;location.reload()})}
 
 // ---------- affichage ----------
 const plate=(inner,ring,cls='')=>`<svg class="plate ${cls}" viewBox="0 0 220 220" role="img"><circle cx="110" cy="110" r="108" fill="#2d2d2d"/>${ring?'<circle cx="110" cy="110" r="90" fill="none" stroke="#55504a" stroke-width="20"/><circle id="ring" cx="110" cy="110" r="90" fill="none" stroke="#ffa63d" stroke-width="20" stroke-dasharray="565.5" transform="rotate(-90 110 110)"/>':'<circle cx="110" cy="110" r="97" fill="none" stroke="#ff8a1f" stroke-width="7"/><path d="M28 86A86 86 0 0 1 86 28" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="5" stroke-linecap="round"/>'}${inner}</svg>`;
@@ -300,7 +300,7 @@ function home(){
   ${repas()}
   <h2>Choisir une <em>séance</em></h2><div class="rack">${ORDER.map(s=>`<button type="button" data-a="start:${s}">${mini(SESS[s].c)}<span>${SESS[s].n}<small>${SESS[s].d}</small></span></button>`).join('')}</div>
   <h2>Mes <em>progrès</em></h2><div class="card">${prog.length?`<p class="m sm" style="margin-top:0">${fin.length} séance${fin.length>1?'s':''} faite${fin.length>1?'s':''}. Meilleure série : au début → maintenant.</p><ul>${prog.join('')}</ul>`:'<p class="m" style="margin:0">Tes charges s’afficheront ici après ta première séance.</p>'}</div>
-  <p class="m sm" style="margin-top:22px">Tes séances sont gardées sur ce téléphone. Fais une copie de temps en temps.</p><div class="row">${B('copie','Faire une copie')}${B('restaurer','Restaurer')}</div><p class="err">${msg}</p>`;
+  <p class="m sm" style="margin-top:22px">Version 6 (supersets, meilleure série). Tes séances sont gardées sur ce téléphone. Fais une copie de temps en temps.</p><div class="row">${B('copie','Faire une copie')}${B('restaurer','Restaurer')}</div><p class="err">${msg}</p>`;
 }
 function top(){
   const n=SESS[cur.s].x.length;
